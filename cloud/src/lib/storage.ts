@@ -49,7 +49,8 @@ function supabase() {
   return {
     base: `${requireEnv("SUPABASE_URL").replace(/\/+$/, "")}/storage/v1`,
     bucket: optionalEnv("SUPABASE_STORAGE_BUCKET", "lumen-media"),
-    auth: { Authorization: `Bearer ${key}`, apikey: key },
+        // New "sb_secret_" keys are not JWTs, so they go in the apikey header only.
+    auth: key.startsWith("sb_secret_") ? { apikey: key } : { Authorization: `Bearer ${key}`, apikey: key },
   };
 }
 
