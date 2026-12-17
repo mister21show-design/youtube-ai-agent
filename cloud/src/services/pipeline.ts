@@ -481,3 +481,10 @@ export async function dispatchCloudRender(projectId: string) {
     throw error;
   }
 }
+    await prisma.videoProject.update({
+      where: { id: projectId },
+      data: { status: project.status, lastError: `Render dispatch failed: ${errorMessage(error)}` },
+    });
+    throw error;
+  }
+}
