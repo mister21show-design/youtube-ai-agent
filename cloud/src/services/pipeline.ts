@@ -9,8 +9,9 @@ import { EDITABLE_STATUSES, RENDERABLE_STATUSES } from "@/lib/statuses";
 import { uploadObject } from "@/lib/storage";
 import { dispatchRenderWorkflow } from "./renderDispatcher";
 import { estimateSpeechSeconds, generateScript } from "./scriptGenerator";
+import { silentWav } from "./silentAudio";
 import { DEFAULT_VOICE, synthesizeSpeech } from "./ttsGenerator";
-import { voiceForLanguage } from "@/lib/voices";
+import { isSilentVoice, voiceForLanguage } from "@/lib/voices";
 import { canvasFor, findStockVisual, generatePollinationsImage } from "./visualFetcher";
 
 /**
@@ -116,6 +117,7 @@ export async function generateProjectScript(projectId: string) {
       .filter(Boolean)
       .join("\n\n") || null,
     performanceNotes: project.channel.learnFromAnalytics ? project.channel.performanceNotes : null,
+    silent: isSilentVoice(project.voice ?? project.channel.defaultVoice),
     growth: growthBrief("script", project.channel.growthGoal, project.channel.mastermind ? project.channel.mastermindNotes : null),
     // Flow-only Shorts: hook + 2 sections + CTA = 4 Flow clips per video, so the monthly credits stretch further.
     maxSections: project.channel.flowOnly && project.format === "SHORT" ? FLOW_ONLY_SECTIONS : undefined,
@@ -183,6 +185,22 @@ export async function regenerateSceneAudio(sceneId: string, options: { narration
   const { project } = scene;
   const text = options.narrationText?.trim() || scene.narrationText;
   const voice = voiceForLanguage(project.voice ?? project.channel.defaultVoice ?? DEFAULT_VOICE, project.channel.language);
+
+  if (isSilentVoice(voice)) {
+    // Silent comedy: a silent track as long as the scene, so the renderer and status checks work unchanged.
+    const seconds = estimateSpeechSeconds(text);
+    const silentUrl = await uploadObject(
+      `projects/${project.id}/scenes/${scene.id}/voice-${shortHash(text, "silent")}.wav`,
+      silentWav(seconds),
+      "audio/wav",
+    );
+    const silent = await prisma.scene.update({
+      where: { id: sceneId },
+      data: { narrationText: text, voiceAudioUrl: silentUrl, wordTimings: asJson([]), durationSeconds: seconds },
+    });
+    await refreshAssetStatus(project.id);
+    return silent;
+  }
 
   const speech = await synthesizeSpeech(text, { voice });
   const path = `projects/${project.id}/scenes/${scene.id}/voice-${shortHash(text, speech.voice)}.${speech.contentType === "audio/wav" ? "wav" : "mp3"}`;
