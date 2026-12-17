@@ -6,6 +6,14 @@
 
 export const DEFAULT_VOICE = "en-US-AriaNeural";
 
+
+/** Silent comedy: no voice-over at all. Scenes get a silent audio track and no captions. */
+export const SILENT_VOICE = "silent";
+
+export function isSilentVoice(voice: string | null | undefined): boolean {
+  return (voice ?? "").trim().toLowerCase() === SILENT_VOICE;
+}
+
 /** Curated voices for the studio picker. Any valid edge-tts ShortName also works. */
 export const EDGE_VOICES = [
   { id: "en-US-AriaNeural", label: "Aria (US, female)" },
@@ -60,6 +68,7 @@ export function geminiVoiceName(voice: string): string | null {
 
 /** Everything the studio's voice pickers suggest. */
 export const VOICE_OPTIONS = [...EDGE_VOICES, ...GEMINI_VOICES, ...ELEVENLABS_VOICES];
+export const VOICE_OPTIONS = [{ id: SILENT_VOICE, label: "Silent (no voice-over)" }, ...EDGE_VOICES, ...GEMINI_VOICES, ...ELEVENLABS_VOICES];
 
 // ElevenLabs voice IDs travel in the API URL path, so they must be strictly shaped too.
 const ELEVENLABS_ID_PATTERN = /^[A-Za-z0-9]{10,40}$/;
@@ -75,7 +84,7 @@ export function elevenLabsVoiceId(voice: string): string | null {
 const VOICE_PATTERN = /^[a-z]{2,3}(-[A-Za-z0-9]+)+Neural$/;
 
 export function isValidVoice(voice: string): boolean {
-  return VOICE_PATTERN.test(voice) || elevenLabsVoiceId(voice) !== null || geminiVoiceName(voice) !== null;
+   return isSilentVoice(voice) || VOICE_PATTERN.test(voice) || elevenLabsVoiceId(voice) !== null || geminiVoiceName(voice) !== null;
 }
 
 /** A free edge-tts voice per narration language, for when the chosen voice speaks another one. */
@@ -99,6 +108,7 @@ const EDGE_VOICE_FOR_LANGUAGE: Record<string, string> = {
  * language is swapped for one that speaks the narration's language (Gemini if none is known).
  */
 export function voiceForLanguage(voice: string, language: string | null | undefined): string {
+    if (isSilentVoice(voice)) return voice;
   const lang = (language ?? "").trim().toLowerCase().split(/[-_]/)[0];
   if (!lang || voice.startsWith(GEMINI_PREFIX) || voice.startsWith(ELEVENLABS_PREFIX)) return voice;
   if (voice.toLowerCase().split("-")[0] === lang) return voice;
