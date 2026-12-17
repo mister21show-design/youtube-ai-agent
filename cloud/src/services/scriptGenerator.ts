@@ -73,6 +73,8 @@ export interface ScriptRequest {
   performanceNotes?: string | null;
   /** Growth goal brief and the Growth Lab mastermind's strategy (see growthGoal.ts). */
   growth?: string | null;
+  /** Silent comedy: no voice-over; beats are visual gags and "narration" is an unspoken action line. */
+  silent?: boolean;
   /** Cap on body sections (scenes = hook + sections + CTA). Flow-only channels use it to save credits. */
   maxSections?: number;
 }
@@ -166,6 +168,19 @@ const FORMAT_BRIEF: Record<VideoFormat, string> = {
     "Use 12-24 sections of 2-4 sentences each, grouped into a clear narrative arc with open loops that pay off later.",
 };
 
+const SILENT_BRIEF =
+  "Format: silent cartoon comedy YouTube Short (vertical 9:16), 3-4 beats of about 3 to 4 seconds each (10-15 seconds in total). " +
+  "One simple gag that can be understood with the sound off.";
+
+const SILENT_RULES = [
+  "SILENT COMEDY MODE. This overrides everything above about narrators, voice-over and spoken sentences.",
+  "- The video has no voice-over, no dialogue and no on-screen text. It is a silent cartoon gag.",
+  '- For every beat, the "narration" field is NOT spoken. Write it as one plain action line of 8 to 12 words saying what happens on screen. Its length sets how long the scene lasts (about 4 seconds).',
+  "- Each imagePrompt is one flat 2D black and white cartoon frame of that action. Describe the main character with exactly the same words in every imagePrompt (same shape, clothes and features). Always add: no text, no letters, no captions, no speech bubbles.",
+  "- Gag structure: the hook is the setup, the sections escalate with one surprise, the last section is the punchline, and the cta is the character's reaction. Nothing is spoken.",
+  "- Keep it family friendly.",
+].join("\n");
+
 export function buildSystemInstruction(req: ScriptRequest): string {
   return [
     ...(req.maxSections ? [`Write exactly ${req.maxSections} sections (this overrides the section count below); keep the full story in them.`] : []),
@@ -177,6 +192,7 @@ export function buildSystemInstruction(req: ScriptRequest): string {
     req.channelPrompt?.trim() ? `Channel style guide from the operator:\n${req.channelPrompt.trim()}` : "",
     req.performanceNotes?.trim() ? `Lessons from this channel's YouTube performance (apply them):\n${req.performanceNotes.trim()}` : "",
     req.growth?.trim() ?? "",
+    req.silent ? SILENT_RULES : "",
   ]
     .filter(Boolean)
     .join("\n");
@@ -185,8 +201,8 @@ export function buildSystemInstruction(req: ScriptRequest): string {
 export function buildUserPrompt(req: ScriptRequest): string {
   return [
     `Topic: ${req.topic.trim()}`,
-    FORMAT_BRIEF[req.format],
-    `Narration language: ${req.language ?? "en"}.`,
+    req.silent ? SILENT_BRIEF : FORMAT_BRIEF[req.format],
+    req.silent ? "" : `Narration language: ${req.language ?? "en"}.`,
     req.targetAudience?.trim() ? `Target audience: ${req.targetAudience.trim()}.` : "",
     "Return only the JSON object described by the response schema.",
   ]
@@ -260,13 +276,3 @@ export async function generateScript(
       model,
       generatedAt: new Date().toISOString(),
       ...script,
-      timestamps: scenes.map(({ sceneIndex, kind, heading, startSeconds, endSeconds }) => ({
-        sceneIndex,
-        kind,
-        heading,
-        startSeconds,
-        endSeconds,
-      })),
-    },
-  };
-}
