@@ -276,3 +276,13 @@ export async function generateScript(
       model,
       generatedAt: new Date().toISOString(),
       ...script,
+      timestamps: scenes.map(({ sceneIndex, kind, heading, startSeconds, endSeconds }) => ({
+        sceneIndex,
+        kind,
+        heading,
+        startSeconds,
+        endSeconds,
+      })),
+    },
+  };
+}
