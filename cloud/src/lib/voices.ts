@@ -67,7 +67,6 @@ export function geminiVoiceName(voice: string): string | null {
 }
 
 /** Everything the studio's voice pickers suggest. */
-export const VOICE_OPTIONS = [...EDGE_VOICES, ...GEMINI_VOICES, ...ELEVENLABS_VOICES];
 export const VOICE_OPTIONS = [{ id: SILENT_VOICE, label: "Silent (no voice-over)" }, ...EDGE_VOICES, ...GEMINI_VOICES, ...ELEVENLABS_VOICES];
 
 // ElevenLabs voice IDs travel in the API URL path, so they must be strictly shaped too.
